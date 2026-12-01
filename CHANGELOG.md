@@ -1,5 +1,13 @@
 # @chromatic-com/storybook
 
+## 5.6.1
+
+### Patch Changes
+
+- [#478](https://github.com/chromaui/addon-visual-tests/pull/478) [`0e52126`](https://github.com/chromaui/addon-visual-tests/commit/0e52126a79663f6c1479769d2eb1f2a1277c5774) Thanks [@valentinpalkovic](https://github.com/valentinpalkovic)! - Allow Storybook 11.1 prereleases in the `storybook` peer dependency range.
+
+- [#472](https://github.com/chromaui/addon-visual-tests/pull/472) [`8134981`](https://github.com/chromaui/addon-visual-tests/commit/813498188174e69b2ea8baa181a45c31bce19aa2) Thanks [@ghengeveld](https://github.com/ghengeveld)! - Only show Storybook projects when selecting a project to link, hiding Playwright, Cypress and Vitest projects.
+
 ## v5.6.0 (Tue Oct 20 2026)
 
 #### 🚀 Enhancement
