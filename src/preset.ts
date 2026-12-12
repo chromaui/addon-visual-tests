@@ -163,9 +163,11 @@ const watchConfigFile = async (
   const configuration = await getConfiguration(configFile);
   await onChange(configuration);
 
-  if (configuration.configFile) {
-    watch(configuration.configFile, async (eventType: string, filename: string | null) => {
-      if (filename) await onChange(await getConfiguration(filename));
+  const watchedPath = configuration.configFile;
+  if (watchedPath) {
+    // fs.watch can report just the basename or no filename at all.
+    watch(watchedPath, async () => {
+      await onChange(await getConfiguration(watchedPath));
     });
   }
 };

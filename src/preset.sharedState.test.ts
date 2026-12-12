@@ -1,3 +1,5 @@
+import { watch } from 'node:fs';
+
 import { getConfiguration, getGitInfo } from 'chromatic/node';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -55,7 +57,7 @@ vi.mock('./utils/updateChromaticConfig', () => ({ updateChromaticConfig: vi.fn()
 vi.mock('node:fs', () => ({ watch: vi.fn() }));
 vi.mock('node:module', () => ({ createRequire: vi.fn(() => (path: string) => path) }));
 
-async function startServerChannel() {
+async function startServerChannel(configFile?: string) {
   const { default: preset } = await import('./preset');
   const channel = {
     on: vi.fn((event: string, handler: (...args: any[]) => unknown) => {
@@ -66,6 +68,7 @@ async function startServerChannel() {
   };
   await (preset as any).experimental_serverChannel(channel, {
     configDir: '.storybook',
+    configFile,
     presets: { apply: vi.fn(async () => ({})) },
   });
 }
@@ -154,6 +157,23 @@ describe('preset git info state', () => {
 });
 
 describe('preset config info state', () => {
+  it.each(['chromatic.config.json', null])(
+    'reloads the watched path when fs.watch reports %s',
+    async (filename) => {
+      const configFile = 'packages/ui/chromatic.config.json';
+      vi.mocked(getConfiguration).mockResolvedValue({ configFile, projectId: VALID_PROJECT_ID });
+
+      await startServerChannel(configFile);
+      await vi.waitFor(() => expect(watch).toHaveBeenCalledWith(configFile, expect.any(Function)));
+      const [, onChange] = vi.mocked(watch).mock.calls[0];
+      vi.mocked(getConfiguration).mockClear();
+
+      await onChange('change', filename);
+
+      expect(getConfiguration).toHaveBeenCalledWith(configFile);
+    }
+  );
+
   it('does not share the project token from the config file', async () => {
     vi.mocked(getConfiguration).mockResolvedValue({
       projectId: VALID_PROJECT_ID,
