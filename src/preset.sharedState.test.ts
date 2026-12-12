@@ -164,7 +164,9 @@ describe('preset config info state', () => {
       vi.mocked(getConfiguration).mockResolvedValue({ configFile, projectId: VALID_PROJECT_ID });
 
       await startServerChannel(configFile);
-      await vi.waitFor(() => expect(watch).toHaveBeenCalledWith(configFile, expect.any(Function)));
+      await vi.waitFor(() =>
+        expect(watch).toHaveBeenCalledWith('packages/ui', expect.any(Function))
+      );
       const [, onChange] = vi.mocked(watch).mock.calls[0];
       vi.mocked(getConfiguration).mockClear();
 
@@ -173,6 +175,41 @@ describe('preset config info state', () => {
       expect(getConfiguration).toHaveBeenCalledWith(configFile);
     }
   );
+
+  it('keeps watching the directory after an atomic save and ignores sibling files', async () => {
+    const configFile = 'packages/ui/chromatic.config.json';
+    vi.mocked(getConfiguration).mockResolvedValue({ configFile, projectId: VALID_PROJECT_ID });
+
+    await startServerChannel(configFile);
+    await vi.waitFor(() => expect(watch).toHaveBeenCalledWith('packages/ui', expect.any(Function)));
+    const [, onChange] = vi.mocked(watch).mock.calls[0];
+    vi.mocked(getConfiguration).mockClear();
+
+    await onChange('rename', 'chromatic.config.json.tmp');
+    expect(getConfiguration).not.toHaveBeenCalled();
+    await onChange('rename', 'chromatic.config.json');
+    await onChange('change', 'chromatic.config.json');
+
+    expect(getConfiguration).toHaveBeenCalledTimes(2);
+    expect(getConfiguration).toHaveBeenLastCalledWith(configFile);
+  });
+
+  it('keeps the last config when a save briefly removes the file, then reloads it', async () => {
+    const configFile = 'packages/ui/chromatic.config.json';
+    const config = { configFile, projectId: VALID_PROJECT_ID, zip: false };
+    vi.mocked(getConfiguration).mockResolvedValue(config);
+    await startServerChannel(configFile);
+    await vi.waitFor(() => expect(watch).toHaveBeenCalled());
+    const [, onChange] = vi.mocked(watch).mock.calls[0];
+
+    vi.mocked(getConfiguration).mockRejectedValueOnce(new Error('Missing file'));
+    await onChange('rename', 'chromatic.config.json');
+    expect(mocks.states.configInfo.value.configuration.zip).toBe(false);
+
+    vi.mocked(getConfiguration).mockResolvedValueOnce({ ...config, zip: true });
+    await onChange('rename', 'chromatic.config.json');
+    expect(mocks.states.configInfo.value.configuration.zip).toBe(true);
+  });
 
   it('does not share the project token from the config file', async () => {
     vi.mocked(getConfiguration).mockResolvedValue({
