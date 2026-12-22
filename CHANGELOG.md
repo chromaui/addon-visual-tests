@@ -1,5 +1,11 @@
 # @chromatic-com/storybook
 
+## 5.6.2
+
+### Patch Changes
+
+- [#481](https://github.com/chromaui/addon-visual-tests/pull/481) [`09bbb2e`](https://github.com/chromaui/addon-visual-tests/commit/09bbb2e61c4ceef7f91bd6645a8f660a32f42907) Thanks [@valentinpalkovic](https://github.com/valentinpalkovic)! - Allow Storybook 11.2, 11.5, and 11.6 prereleases in the `storybook` peer dependency range.
+
 ## 5.6.1
 
 ### Patch Changes
