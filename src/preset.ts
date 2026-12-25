@@ -1,7 +1,7 @@
 import { watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, join, normalize, relative } from 'node:path';
+import { basename, dirname, join, normalize, relative } from 'node:path';
 
 import type { Configuration, GitInfo } from 'chromatic/node';
 import type { Channel } from 'storybook/internal/channels';
@@ -163,9 +163,19 @@ const watchConfigFile = async (
   const configuration = await getConfiguration(configFile);
   await onChange(configuration);
 
-  if (configuration.configFile) {
-    watch(configuration.configFile, async (eventType: string, filename: string | null) => {
-      if (filename) await onChange(await getConfiguration(filename));
+  const watchedPath = configuration.configFile;
+  if (watchedPath) {
+    // Watch the directory so replacing the file on save doesn't orphan the watcher.
+    const name = basename(watchedPath);
+    watch(dirname(watchedPath), async (_, filename) => {
+      if (filename && filename !== name) return;
+      // Some editors remove the old file before moving the new one into place.
+      const updated = await getConfiguration(watchedPath).catch(() => {
+        console.warn(
+          'Could not reload the Chromatic config. Keeping the last valid configuration.'
+        );
+      });
+      if (updated) await onChange(updated);
     });
   }
 };
